@@ -135,34 +135,138 @@ function thumbFrom(canvas) {
 
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-function importFiles(files) {
-  files = Array.prototype.slice.call(files).filter(function (f) { return PDF_RE.test(f.name) || XML_RE.test(f.name); });
-  if (!files.length) return Promise.resolve();
-  var done = 0, skipped = 0, failed = [];
-  var needPdf = files.some(function (f) { return PDF_RE.test(f.name); });
+function scoreKind(name) { return XML_RE.test(name) ? 'xml' : 'pdf'; }
+function titleOf(name) {
+  return name.replace(/^.*\//, '').replace(/\.(pdf|mxl|musicxml|xml)$/i, '').replace(/[_]+/g, ' ').trim();
+}
+function findScore(title, kind) {
+  return scores.filter(function (s) { return s.title === title && (s.kind || 'pdf') === kind; })[0];
+}
+
+// Shared importer. Each item: { name, title, same, size, sha, getFile() -> Promise<File> }
+function runImport(todo, st) {
+  function summary() {
+    var parts = [];
+    if (st.added) parts.push(st.added + ' new');
+    if (st.updated) parts.push(st.updated + ' updated');
+    if (st.unchanged) parts.push(st.unchanged + ' already in library');
+    if (st.notScore) parts.push(st.notScore + ' skipped (not a score)');
+    if (st.failed.length) parts.push('could not read: ' + st.failed.join(', '));
+    if (!st.added && !st.updated && !st.failed.length) parts.unshift('Nothing new');
+    notice(parts.join(' · '));
+  }
+  if (!todo.length) { summary(); return Promise.resolve(); }
+  var needPdf = todo.some(function (t) { return scoreKind(t.name) === 'pdf'; });
   progress('Getting ready…', 0);
   return (needPdf ? loadPdfJs() : Promise.resolve(null)).then(function (pdfjs) {
-    return files.reduce(function (p, f, i) {
+    return todo.reduce(function (p, t, i) {
       return p.then(function () {
-        var title = f.name.replace(/\.(pdf|mxl|musicxml|xml)$/i, '').replace(/[_]+/g, ' ').trim();
-        var same = scores.filter(function (s) { return s.title === title; })[0];
-        if (same && same.size === f.size) { skipped++; return; }
-        var onPage = function (pg, total) {
-          progress('Importing ' + (i + 1) + ' of ' + files.length + ': ' + title + ' (page ' + pg + '/' + total + ')',
-            (i + pg / total) / files.length);
-        };
-        var job = XML_RE.test(f.name) ? importXml(f, title, same, onPage) : importPdf(pdfjs, f, title, same, onPage);
-        return job.then(function () { done++; }, function (e) { console.error(e); failed.push(f.name); });
+        var head = (i + 1) + ' of ' + todo.length + ': ' + t.title;
+        progress('Downloading ' + head, i / todo.length);
+        return t.getFile().then(function (f) {
+          var onPage = function (pg, total) {
+            progress('Adding ' + head + ' (page ' + pg + '/' + total + ')', (i + pg / total) / todo.length);
+          };
+          return scoreKind(t.name) === 'xml' ? importXml(f, t.title, t.same, onPage)
+            : importPdf(pdfjs, f, t.title, t.same, onPage);
+        }).then(function (s) {
+          if (t.same) st.updated++; else st.added++;
+          if (t.sha) { s.sha = t.sha; return putScore(s); }
+        }, function (e) { console.error(e); st.failed.push(t.title); });
       });
     }, Promise.resolve());
   }).then(function () {
     progress(null);
-    var msg = [];
-    if (skipped) msg.push(skipped + ' already in library');
-    if (failed.length) msg.push('Could not import: ' + failed.join(', '));
-    if (msg.length) alert('Imported ' + done + '. ' + msg.join('. '));
-    return refresh();
+    return refresh().then(summary);
   }, function (e) { progress(null); alert(e.message); });
+}
+
+// Import files picked from the Files app.
+function importFiles(files) {
+  var all = Array.prototype.slice.call(files);
+  if (!all.length) return Promise.resolve();
+  var st = { added: 0, updated: 0, unchanged: 0, notScore: 0, failed: [] }, todo = [];
+  all.forEach(function (f) {
+    if (!PDF_RE.test(f.name) && !XML_RE.test(f.name)) { st.notScore++; return; }
+    var title = titleOf(f.name), same = findScore(title, scoreKind(f.name));
+    if (same && same.size === f.size) { st.unchanged++; return; }
+    todo.push({ name: f.name, title: title, same: same, getFile: function () { return Promise.resolve(f); } });
+  });
+  return runImport(todo, st);
+}
+
+// ---------- Sync from a private GitHub repository ----------
+function syncCfg() {
+  return { repo: (localStorage.getItem('syncRepo') || 'IronWarrior/score-library').trim(), token: (localStorage.getItem('syncToken') || '').trim() };
+}
+function gh(cfg, path, raw) {
+  return fetch('https://api.github.com/repos/' + cfg.repo + path, {
+    cache: 'no-store',
+    headers: { Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' }
+  }).then(function (r) {
+    if (r.status === 401) throw new Error('GitHub did not accept the access key. Check it in ⚙ Settings.');
+    if (r.status === 404) throw new Error('Repository "' + cfg.repo + '" not found, or the access key cannot read it.');
+    if (r.status === 409) return null; // empty repository
+    if (!r.ok) throw new Error('GitHub error ' + r.status);
+    return raw ? r.blob() : r.json();
+  }, function () { throw new Error('Could not reach GitHub. Check your internet connection.'); });
+}
+
+function syncNow() {
+  var cfg = syncCfg();
+  if (!cfg.repo || !cfg.token) { openSettings(); return Promise.resolve(); }
+  progress('Checking GitHub for new scores…', 0);
+  return gh(cfg, '/git/trees/HEAD?recursive=1').then(function (tree) {
+    var st = { added: 0, updated: 0, unchanged: 0, notScore: 0, failed: [] }, todo = [], fixShas = [];
+    (tree && tree.tree || []).forEach(function (e) {
+      if (e.type !== 'blob' || /(^|\/)README\.md$/i.test(e.path) || /(^|\/)\./.test(e.path)) return;
+      if (!PDF_RE.test(e.path) && !XML_RE.test(e.path)) { st.notScore++; return; }
+      var title = titleOf(e.path), same = findScore(title, scoreKind(e.path));
+      if (same && (same.sha === e.sha || (!same.sha && same.size === e.size))) {
+        st.unchanged++;
+        if (!same.sha) { same.sha = e.sha; fixShas.push(same); }
+        return;
+      }
+      var name = e.path.replace(/^.*\//, '');
+      todo.push({ name: name, title: title, same: same, sha: e.sha, getFile: function () {
+        return gh(cfg, '/git/blobs/' + e.sha, true).then(function (b) { return new File([b], name); });
+      } });
+    });
+    return Promise.all(fixShas.map(putScore)).then(function () { return runImport(todo, st); });
+  }).then(function () { localStorage.setItem('lastSync', Date.now()); },
+    function (e) { progress(null); alert(e.message); });
+}
+
+// ---------- Settings ----------
+function openSettings() {
+  var cfg = syncCfg();
+  $('setRepo').value = cfg.repo;
+  $('setToken').value = '';
+  $('setToken').placeholder = cfg.token ? 'Saved — leave empty to keep it' : 'Paste access key';
+  $('settings').hidden = false;
+}
+$('settingsBtn').onclick = openSettings;
+$('setCancel').onclick = function () { $('settings').hidden = true; };
+$('setSave').onclick = function () {
+  localStorage.setItem('syncRepo', $('setRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''));
+  if ($('setToken').value.trim()) localStorage.setItem('syncToken', $('setToken').value.trim());
+  $('settings').hidden = true;
+  syncNow();
+};
+$('setForget').onclick = function () {
+  if (!confirm('Remove the saved access key from this iPad?')) return;
+  localStorage.removeItem('syncToken');
+  openSettings();
+};
+$('setFiles').onclick = function () { $('settings').hidden = true; $('fileInput').click(); };
+$('refreshBtn').onclick = function () { syncNow(); };
+
+var noticeTimer = 0;
+function notice(msg) {
+  $('notice').textContent = msg;
+  $('notice').hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(function () { $('notice').hidden = true; }, 6000);
 }
 
 function importPdf(pdfjs, file, title, replacing, onPage) {
@@ -197,8 +301,9 @@ function importPdf(pdfjs, file, title, replacing, onPage) {
     doc.destroy();
     clearThumb(id);
     return deletePages(id, pages, oldPages).then(function () {
-      return putScore({ id: id, title: title, size: file.size, kind: 'pdf', pages: pages, thumb: thumb,
-        added: Date.now(), lastPage: 0 });
+      var s = { id: id, title: title, size: file.size, kind: 'pdf', pages: pages, thumb: thumb,
+        added: Date.now(), lastPage: 0 };
+      return putScore(s).then(function () { return s; });
     });
   });
 }
@@ -284,7 +389,7 @@ function layoutScore(s, onPage) {
     if (!n) throw new Error('No pages found');
     s.pages = n;
     clearThumb(s.id);
-    return deletePages(s.id, n, oldPages).then(function () { return putScore(s); });
+    return deletePages(s.id, n, oldPages).then(function () { return putScore(s); }).then(function () { return s; });
   });
 }
 

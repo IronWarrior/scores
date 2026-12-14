@@ -14,6 +14,7 @@ New imports use the last size you picked. PDFs keep their original layout.
 - Tap the top strip to show the toolbar (Library button, page number).
 - Bluetooth page-turner pedals work (arrow and Page Up/Down keys).
 - Each score remembers the page you were on.
+- **↻ Refresh** pulls new scores from your private GitHub repository (see section 3).
 - After the first load it works offline, with no Wi-Fi needed. The first MusicXML import downloads the
   music engraver (about 7 MB) once. It's cached after that.
 - MusicXML is laid out for portrait. In landscape the page is shown smaller, with margins at the sides.
@@ -35,24 +36,34 @@ New imports use the last size you picked. PDFs keep their original layout.
    In a normal Safari tab, iPadOS may clear the data if you don't visit for a few weeks.
 4. Open it once while online, so the PDF engine is downloaded for offline use.
 
-## 3. Get your scores from musescore.com
+## 3. Sync scores from your PC
 
-One-time setup: make Safari save downloads into a dedicated folder.
+Your scores live in the **private** GitHub repository `IronWarrior/score-library`.
+Only you can see it. The iPad downloads from it when you tap **↻ Refresh**.
 
-1. In the **Files** app, create a folder **On My iPad → Scores**.
-2. Go to **Settings → Safari → Downloads** and choose that **Scores** folder.
+### Add scores (on the PC)
+1. Download scores from musescore.com (MusicXML for re-flow, or PDF).
+2. Open https://github.com/IronWarrior/score-library, then **Add file → Upload files**.
+3. Drag the files in and click **Commit changes**. Folders are fine.
 
-Then, for each score (with a Premium subscription, or for scores you've bought or uploaded):
+To replace a score, upload a file with the same name. Deleting a score on GitHub does **not** remove it
+from the iPad. Delete it on the iPad with **Edit**.
 
-1. In Safari on the iPad, sign in at musescore.com and open the score.
-2. Tap **Download → MusicXML**. The file lands in the **Scores** folder. Choose PDF instead if you
-   want the original page layout.
+### Connect the iPad (one time)
+1. On the iPad in Safari, go to https://github.com/settings/personal-access-tokens/new (sign in if asked).
+2. **Token name:** `Score Reader iPad`. **Expiration:** your choice (when it expires, make a new one the same way).
+3. **Repository access:** *Only select repositories* → `IronWarrior/score-library`.
+4. **Permissions → Repository permissions → Contents:** *Read-only*. Leave everything else as is.
+5. Click **Generate token** and **Copy** it.
+6. Open Score Reader, tap **⚙**, paste the key into *Access key*, and tap **Save & Refresh**.
 
-Then in Score Reader: tap **Import**, open the **Scores** folder, tap **Select**, select all, and tap **Open**.
-Scores already in your library are skipped, so you can always just select everything.
+The key is stored only in the app on your iPad, and it can only read that one repository.
 
-You can also export MusicXML from the MuseScore desktop app (**File → Export → MusicXML**) and get it to the
-iPad through iCloud Drive, OneDrive or AirDrop.
+### Every time after that
+Upload on the PC, then tap **↻ Refresh** on the iPad. Only new or changed scores are downloaded,
+and a short message tells you what changed.
+
+You can still add files from the iPad's Files app with **⚙ → Import from Files instead…**
 
 ## Updating the app
 

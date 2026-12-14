@@ -18,14 +18,28 @@
   <header class="bar">
     <h1>Scores</h1>
     <button id="editBtn" class="ghost">Edit</button>
-    <label class="btn" for="fileInput">Import</label>
+    <button id="settingsBtn" class="ghost" aria-label="Settings">&#9881;</button>
+    <button id="refreshBtn" class="btn">&#8635; Refresh</button>
     <input id="fileInput" type="file" multiple hidden>
   </header>
   <div class="searchwrap"><input id="search" type="search" placeholder="Search" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+  <div id="notice" hidden></div>
   <div id="progress" hidden><div id="progressText"></div><div class="track"><div id="progressFill"></div></div></div>
   <ul id="list"></ul>
-  <p id="empty" hidden>No scores yet. Tap <b>Import</b> and choose PDF or MusicXML (.mxl / .musicxml) files.</p>
+  <p id="empty" hidden>No scores yet. Upload scores to your private GitHub repository on the PC, then tap <b>&#8635; Refresh</b>.<br>First time: tap <b>&#9881;</b> to connect GitHub.</p>
 </section>
+
+<div id="settings" hidden>
+  <div class="panel">
+    <h2>Sync from GitHub</h2>
+    <label>Repository<input id="setRepo" placeholder="IronWarrior/score-library" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <label>Access key (read-only)<input id="setToken" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+    <div class="row"><button id="setCancel" class="ghost">Cancel</button><button id="setSave" class="btn">Save &amp; Refresh</button></div>
+    <hr>
+    <button id="setFiles" class="ghost">Import from Files instead&hellip;</button>
+    <button id="setForget" class="ghost danger">Remove saved access key</button>
+  </div>
+</div>
 
 <section id="reader" hidden>
   <img id="pageImg" alt="">
