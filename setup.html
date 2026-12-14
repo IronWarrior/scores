@@ -75,7 +75,13 @@ $('make').onclick = function () {
   fetch('https://api.github.com/repos/' + REPO + '/contents/', {
     cache: 'no-store', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }
   }).then(function (r) {
-    if (r.status === 401) throw new Error('GitHub did not accept this key. Copy it again, or make a new one.');
+    if (r.status === 401) {
+      var looksRight = /^github_pat_/.test(key) && key.length > 80;
+      throw new Error(looksRight
+        ? 'GitHub did not accept this key. It may have been deleted or regenerated. Make a new one with the button above.'
+        : 'This isn’t the key: what was pasted starts with “' + key.slice(0, 11) + '” and is ' + key.length +
+          ' characters long. A key starts with “github_pat_” and is about 93 characters. On GitHub, select the whole key with the mouse, press Ctrl+C, and paste again.');
+    }
     if (r.status === 404 || r.status === 403) throw new Error('This key can’t read score-library. On the GitHub page, make sure you picked score-library under “Only select repositories”.');
     if (!r.ok) throw new Error('GitHub error ' + r.status + '. Try again.');
     return r.json();
