@@ -200,8 +200,9 @@ function syncCfg() {
   return { repo: (localStorage.getItem('syncRepo') || 'IronWarrior/score-library').trim(), token: (localStorage.getItem('syncToken') || '').trim() };
 }
 function gh(cfg, path, raw) {
+  // No fetch "cache" option here: Safari turns it into Cache-Control/Pragma headers, which GitHub's
+  // CORS rules reject. The file list URL carries a timestamp instead; blobs never change.
   return fetch('https://api.github.com/repos/' + cfg.repo + path, {
-    cache: 'no-store',
     headers: { Authorization: 'Bearer ' + cfg.token, Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json' }
   }).then(function (r) {
     if (r.status === 401) throw new Error('GitHub did not accept the access key. Check it in ⚙ Settings.');
@@ -209,14 +210,14 @@ function gh(cfg, path, raw) {
     if (r.status === 409) return null; // empty repository
     if (!r.ok) throw new Error('GitHub error ' + r.status);
     return raw ? r.blob() : r.json();
-  }, function () { throw new Error('Could not reach GitHub. Check your internet connection.'); });
+  }, function (e) { throw new Error('Could not reach GitHub (' + ((e && e.message) || 'network error') + ').'); });
 }
 
 function syncNow() {
   var cfg = syncCfg();
   if (!cfg.repo || !cfg.token) { openSettings(); return Promise.resolve(); }
   progress('Checking GitHub for new scores…', 0);
-  return gh(cfg, '/git/trees/HEAD?recursive=1').then(function (tree) {
+  return gh(cfg, '/git/trees/HEAD?recursive=1&t=' + Date.now()).then(function (tree) {
     var st = { added: 0, updated: 0, unchanged: 0, notScore: 0, failed: [] }, todo = [], fixShas = [];
     (tree && tree.tree || []).forEach(function (e) {
       if (e.type !== 'blob' || /(^|\/)README\.md$/i.test(e.path) || /(^|\/)\./.test(e.path)) return;

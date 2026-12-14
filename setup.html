@@ -72,8 +72,8 @@ $('make').onclick = function () {
   if (!key) { status('Paste the key first.', 'err'); return; }
   if (key.length < 30) { status('That’s too short to be a key. On GitHub, click the copy icon next to the new key, then paste again.', 'err'); return; }
   status('Checking the key with GitHub…');
-  fetch('https://api.github.com/repos/' + REPO + '/contents/', {
-    cache: 'no-store', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }
+  fetch('https://api.github.com/repos/' + REPO + '/contents/?t=' + Date.now(), {
+    headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }
   }).then(function (r) {
     if (r.status === 401) {
       var looksRight = /^github_pat_/.test(key) && key.length > 80;
