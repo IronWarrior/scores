@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Scores">
+<meta name="theme-color" content="#111111">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<title>Score Reader</title>
+</head>
+<body>
+
+<section id="library">
+  <header class="bar">
+    <h1>Scores</h1>
+    <button id="editBtn" class="ghost">Edit</button>
+    <label class="btn" for="fileInput">Import</label>
+    <input id="fileInput" type="file" multiple hidden>
+  </header>
+  <div class="searchwrap"><input id="search" type="search" placeholder="Search" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+  <div id="progress" hidden><div id="progressText"></div><div class="track"><div id="progressFill"></div></div></div>
+  <ul id="list"></ul>
+  <p id="empty" hidden>No scores yet. Tap <b>Import</b> and choose PDF or MusicXML (.mxl / .musicxml) files.</p>
+</section>
+
+<section id="reader" hidden>
+  <img id="pageImg" alt="">
+  <div id="toolbar" class="bar hidden">
+    <button id="backBtn" class="ghost">&#8249; Library</button>
+    <span id="title"></span>
+    <span id="sizeCtl" hidden>
+      <button id="smaller" class="ghost" aria-label="Smaller notes">A&minus;</button>
+      <span id="sizeName"></span>
+      <button id="bigger" class="ghost" aria-label="Bigger notes">A+</button>
+    </span>
+    <span id="pageNum"></span>
+  </div>
+  <div id="busy" hidden><div id="busyText"></div></div>
+</section>
+
+<script src="app.js"></script>
+</body>
+</html>
