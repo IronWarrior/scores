@@ -43,7 +43,7 @@ Only you can see it. The iPad downloads from it when you tap **↻ Refresh**.
 
 ### Add scores (on the PC)
 1. Download scores from musescore.com (MusicXML for re-flow, or PDF).
-2. Open https://github.com/IronWarrior/score-library, then **Add file → Upload files**.
+2. Click **⬆ Upload scores** in Score Reader on the PC (or go to **ironwarrior.github.io/scores/upload**).
 3. Drag the files in and click **Commit changes**. Folders are fine.
 
 To replace a score, upload a file with the same name. Deleting a score on GitHub does **not** remove it
