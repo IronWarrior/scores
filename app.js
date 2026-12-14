@@ -249,7 +249,8 @@ $('settingsBtn').onclick = openSettings;
 $('setCancel').onclick = function () { $('settings').hidden = true; };
 $('setSave').onclick = function () {
   localStorage.setItem('syncRepo', $('setRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''));
-  if ($('setToken').value.trim()) localStorage.setItem('syncToken', $('setToken').value.trim());
+  var key = $('setToken').value.replace(/[\s\u00a0\u200b-\u200d\u2060\ufeff"'`]/g, '');
+  if (key) localStorage.setItem('syncToken', key);
   $('settings').hidden = true;
   syncNow();
 };

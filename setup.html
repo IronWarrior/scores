@@ -66,8 +66,11 @@ var $ = function (id) { return document.getElementById(id); };
 function status(msg, cls) { $('status').textContent = msg; $('status').className = cls || ''; }
 
 $('make').onclick = function () {
-  var key = $('key').value.trim();
-  if (!/^(github_pat_|ghp_)\w{20,}$/.test(key)) { status('That doesn’t look like a GitHub key. Copy it again from GitHub.', 'err'); return; }
+  // Remove spaces, line breaks and invisible characters that can come along when copying.
+  var key = $('key').value.replace(/[\s ​-‍⁠﻿"'`]/g, '');
+  $('key').value = key;
+  if (!key) { status('Paste the key first.', 'err'); return; }
+  if (key.length < 30) { status('That’s too short to be a key. On GitHub, click the copy icon next to the new key, then paste again.', 'err'); return; }
   status('Checking the key with GitHub…');
   fetch('https://api.github.com/repos/' + REPO + '/contents/', {
     cache: 'no-store', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }

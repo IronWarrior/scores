@@ -1,5 +1,5 @@
 // Offline cache: app shell + PDF engine. Bump VERSION when you change any app file.
-var VERSION = 'v5';
+var VERSION = 'v6';
 var SHELL = ['./', 'index.html', 'style.css', 'app.js', 'engrave-worker.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 var PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/legacy/build/';
 var CDN = 'https://cdn.jsdelivr.net/npm/'; // PDF engine + music engraver, cached on first use
