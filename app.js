@@ -261,6 +261,71 @@ $('setForget').onclick = function () {
 $('setFiles').onclick = function () { $('settings').hidden = true; $('fileInput').click(); };
 $('refreshBtn').onclick = function () { syncNow(); };
 
+// ---------- Scan setup code (QR shown by setup.html on the PC) ----------
+var JSQR = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+var jsqrP = null, scanStream = null, scanning = false;
+function loadJsQR() {
+  if (jsqrP) return jsqrP;
+  jsqrP = new Promise(function (res, rej) {
+    var s = document.createElement('script');
+    s.src = JSQR;
+    s.onload = function () { res(window.jsQR); };
+    s.onerror = function () { jsqrP = null; rej(new Error('Could not load the QR scanner. Connect to the internet and try again.')); };
+    document.head.appendChild(s);
+  });
+  return jsqrP;
+}
+function handleSetupCode(text) {
+  var m = /^SR1\|([^|]+)\|(\S+)$/.exec(text || '');
+  if (!m) return false;
+  localStorage.setItem('syncRepo', m[1]);
+  localStorage.setItem('syncToken', m[2]);
+  notice('Connected. Getting your scores\u2026');
+  syncNow();
+  return true;
+}
+function startScan() {
+  $('settings').hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { alert('The camera is not available here.'); return; }
+  Promise.all([loadJsQR(), navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })])
+    .then(function (r) {
+      var jsQR = r[0], v = $('scanVideo');
+      scanStream = r[1];
+      v.srcObject = scanStream;
+      $('scanner').hidden = false;
+      v.play();
+      var c = document.createElement('canvas'), x = c.getContext('2d');
+      scanning = true;
+      (function tick() {
+        if (!scanning) return;
+        if (v.readyState >= 2 && v.videoWidth) {
+          var w = 640, h = Math.round(640 * v.videoHeight / v.videoWidth);
+          c.width = w; c.height = h;
+          x.drawImage(v, 0, 0, w, h);
+          var code = jsQR(x.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (code && handleSetupCode(code.data)) { stopScan(); return; }
+          if (code) $('scanHint').textContent = 'That QR code isn\u2019t a Score Reader setup code.';
+        }
+        setTimeout(tick, 150);
+      })();
+    }).catch(function (e) {
+      stopScan();
+      alert(e && e.name === 'NotAllowedError'
+        ? 'Camera access was blocked. Allow the camera for Score Reader, then try again.'
+        : (e && e.message) || 'Could not start the camera.');
+    });
+}
+function stopScan() {
+  scanning = false;
+  if (scanStream) { scanStream.getTracks().forEach(function (t) { t.stop(); }); scanStream = null; }
+  $('scanVideo').srcObject = null;
+  $('scanner').hidden = true;
+  $('scanHint').textContent = 'Point the camera at the QR code on your PC';
+}
+$('setScan').onclick = startScan;
+$('scanCancel').onclick = stopScan;
+
+
 var noticeTimer = 0;
 function notice(msg) {
   $('notice').textContent = msg;

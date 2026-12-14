@@ -31,14 +31,25 @@
 
 <div id="settings" hidden>
   <div class="panel">
-    <h2>Sync from GitHub</h2>
+    <h2>Connect to your score library</h2>
+    <p class="hint">On your PC, open <b>ironwarrior.github.io/scores/setup.html</b>, then scan the code it shows.</p>
+    <button id="setScan" class="btn wide">&#128247; Scan setup code</button>
+    <details><summary>Or enter it by hand</summary>
     <label>Repository<input id="setRepo" placeholder="IronWarrior/score-library" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <label>Access key (read-only)<input id="setToken" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-    <div class="row"><button id="setCancel" class="ghost">Cancel</button><button id="setSave" class="btn">Save &amp; Refresh</button></div>
+    <div class="row"><button id="setSave" class="btn">Save &amp; Refresh</button></div>
+    </details>
+    <div class="row"><button id="setCancel" class="ghost">Close</button></div>
     <hr>
     <button id="setFiles" class="ghost">Import from Files instead&hellip;</button>
     <button id="setForget" class="ghost danger">Remove saved access key</button>
   </div>
+</div>
+
+<div id="scanner" hidden>
+  <video id="scanVideo" playsinline muted autoplay></video>
+  <div id="scanHint">Point the camera at the QR code on your PC</div>
+  <button id="scanCancel" class="btn">Cancel</button>
 </div>
 
 <section id="reader" hidden>

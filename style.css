@@ -56,3 +56,12 @@ body.editing #list .del { display: block; }
 .panel hr { border: 0; border-top: 1px solid #333; margin: 16px 0 8px; }
 .panel > .ghost { display: block; padding-left: 0; }
 .danger { color: #ff6b6b; }
+.panel .hint { color: #aaa; font-size: 14px; margin: 0 0 12px; }
+.panel .wide { display: block; width: 100%; padding: 12px; margin-bottom: 14px; }
+.panel details { margin-bottom: 8px; }
+.panel summary { color: #6ea0ff; cursor: pointer; margin-bottom: 10px; }
+#scanner { position: fixed; inset: 0; background: #000; z-index: 6; }
+#scanVideo { width: 100%; height: 100%; object-fit: cover; }
+#scanHint { position: absolute; top: 24px; left: 0; right: 0; text-align: center; color: #fff;
+  text-shadow: 0 1px 4px #000; font-size: 19px; }
+#scanCancel { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); }

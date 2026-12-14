@@ -49,15 +49,18 @@ Only you can see it. The iPad downloads from it when you tap **↻ Refresh**.
 To replace a score, upload a file with the same name. Deleting a score on GitHub does **not** remove it
 from the iPad. Delete it on the iPad with **Edit**.
 
-### Connect the iPad (one time)
-1. On the iPad in Safari, go to https://github.com/settings/personal-access-tokens/new (sign in if asked).
-2. **Token name:** `Score Reader iPad`. **Expiration:** your choice (when it expires, make a new one the same way).
-3. **Repository access:** *Only select repositories* → `IronWarrior/score-library`.
-4. **Permissions → Repository permissions → Contents:** *Read-only*. Leave everything else as is.
-5. Click **Generate token** and **Copy** it.
-6. Open Score Reader, tap **⚙**, paste the key into *Access key*, and tap **Save & Refresh**.
+### Connect the iPad (one time, no GitHub sign-in on the iPad)
+1. **On the PC**, open https://ironwarrior.github.io/scores/setup.html.
+2. Click **Open GitHub key page**. Name, expiry (1 year) and *Contents: Read-only* are pre-filled.
+   Under **Repository access** pick **Only select repositories → score-library**, click **Generate token**,
+   then copy the key.
+3. Paste it into the setup page and click **Show QR code**. The page checks the key with GitHub first.
+4. **On the iPad**, open Score Reader, tap **⚙ → Scan setup code**, allow the camera, and point it at the code.
+   It connects and downloads your scores.
+5. Back on the PC, click **Done — hide the code**.
 
-The key is stored only in the app on your iPad, and it can only read that one repository.
+The key is stored only in the app on your iPad and can only read `score-library`. It expires after a year;
+when Refresh says the key wasn't accepted, repeat these steps.
 
 ### Every time after that
 Upload on the PC, then tap **↻ Refresh** on the iPad. Only new or changed scores are downloaded,

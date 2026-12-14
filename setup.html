@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Score Reader setup</title>
+<style>
+  body { margin: 0; background: #111; color: #eee; font: 17px -apple-system, system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { margin: 0 0 6px; }
+  .sub { color: #999; margin: 0 0 28px; }
+  .step { background: #1c1c1c; border-radius: 14px; padding: 18px 20px; margin-bottom: 16px; }
+  .step h2 { margin: 0 0 10px; font-size: 19px; }
+  .step ol { margin: 8px 0 0; padding-left: 22px; line-height: 1.6; }
+  a.btn, button { display: inline-block; font: inherit; border: 0; border-radius: 9px; padding: 10px 16px;
+    background: #2f6fed; color: #fff; text-decoration: none; cursor: pointer; }
+  button.ghost { background: #333; }
+  input { width: 100%; box-sizing: border-box; font: 15px ui-monospace, Consolas, monospace; padding: 11px 12px;
+    border-radius: 9px; border: 1px solid #333; background: #262626; color: #eee; margin: 6px 0 10px; }
+  #status { min-height: 24px; margin: 4px 0 0; }
+  .ok { color: #7bd17b; } .err { color: #ff7b7b; }
+  #qrBox { text-align: center; }
+  #qr { display: inline-block; background: #fff; padding: 18px; border-radius: 12px; margin: 10px 0; }
+  #qr svg { display: block; width: 360px; height: 360px; }
+  .note { color: #999; font-size: 14px; }
+  b { color: #fff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Connect your iPad</h1>
+  <p class="sub">One time only. Do this on your PC, where you're signed in to GitHub.</p>
+
+  <div class="step">
+    <h2>1. Make a read-only key on GitHub</h2>
+    <a class="btn" target="_blank" rel="noopener"
+       href="https://github.com/settings/personal-access-tokens/new?name=Score+Reader+iPad&description=Read-only+access+for+Score+Reader&target_name=IronWarrior&expires_in=365&contents=read">Open GitHub key page</a>
+    <ol>
+      <li>Name, expiry and <i>Contents: Read-only</i> are already filled in.</li>
+      <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick <b>score-library</b>.</li>
+      <li>Click <b>Generate token</b>, then click the <b>copy</b> icon next to the key.</li>
+    </ol>
+  </div>
+
+  <div class="step">
+    <h2>2. Paste the key here</h2>
+    <input id="key" type="password" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+    <button id="make">Show QR code</button>
+    <p id="status"></p>
+    <p class="note">The key stays on this page. It's checked with GitHub and turned into a QR code here in your browser; it isn't sent anywhere else.</p>
+  </div>
+
+  <div class="step" id="qrBox" hidden>
+    <h2>3. Scan it with the iPad</h2>
+    <p>In Score Reader on the iPad, tap <b>&#9881;</b> &rarr; <b>Scan setup code</b>, and point the camera at this code.</p>
+    <div id="qr"></div>
+    <p><button class="ghost" id="hide">Done &mdash; hide the code</button></p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+var REPO = 'IronWarrior/score-library';
+var $ = function (id) { return document.getElementById(id); };
+function status(msg, cls) { $('status').textContent = msg; $('status').className = cls || ''; }
+
+$('make').onclick = function () {
+  var key = $('key').value.trim();
+  if (!/^(github_pat_|ghp_)\w{20,}$/.test(key)) { status('That doesn’t look like a GitHub key. Copy it again from GitHub.', 'err'); return; }
+  status('Checking the key with GitHub…');
+  fetch('https://api.github.com/repos/' + REPO + '/contents/', {
+    cache: 'no-store', headers: { Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json' }
+  }).then(function (r) {
+    if (r.status === 401) throw new Error('GitHub did not accept this key. Copy it again, or make a new one.');
+    if (r.status === 404 || r.status === 403) throw new Error('This key can’t read score-library. On the GitHub page, make sure you picked score-library under “Only select repositories”.');
+    if (!r.ok) throw new Error('GitHub error ' + r.status + '. Try again.');
+    return r.json();
+  }).then(function (list) {
+    var n = list.filter(function (f) { return /\.(pdf|mxl|musicxml|xml)$/i.test(f.name) || f.type === 'dir'; }).length;
+    status('Key works. It can read score-library.', 'ok');
+    var qr = qrcode(0, 'M');
+    qr.addData('SR1|' + REPO + '|' + key);
+    qr.make();
+    $('qr').innerHTML = qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+    $('qrBox').hidden = false;
+    $('qrBox').scrollIntoView({ behavior: 'smooth' });
+  }).catch(function (e) {
+    status(e.message === 'Failed to fetch' ? 'Could not reach GitHub. Check your internet connection.' : e.message, 'err');
+  });
+};
+$('hide').onclick = function () {
+  $('qr').innerHTML = ''; $('qrBox').hidden = true; $('key').value = '';
+  status('Code hidden. You can close this page.', 'ok');
+};
+</script>
+</body>
+</html>
